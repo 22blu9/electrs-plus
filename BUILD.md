@@ -8,7 +8,7 @@ separated so neither ever touches code.
 
 Run from the kit root:
 
-    grep -RInE 'parman|krasimirs|/Volumes/parmanode|2TB External|/opt/homebrew/(var|etc)' scripts/ menubar/ ers-lib.sh install.sh
+    grep -RInE 'user1|user2|/Volumes/Name|secret' scripts/ menubar/ ers-lib.sh install.sh uninstall.sh resources/*.sh
 
 Expected output: **zero lines**. Any hit means a personal constant leaked
 into a shipped file — fix by moving it into `ers-lib.sh` defaults or an
