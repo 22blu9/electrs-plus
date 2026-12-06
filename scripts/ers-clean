@@ -1,0 +1,9 @@
+#!/bin/bash
+# ers-clean — truncate log PRESERVING index height; report disk
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+KEEP=$(ers_height)
+if [ -f "$ELECTRS_LOG" ]; then : > "$ELECTRS_LOG"; echo "truncated $ELECTRS_LOG"; fi
+[ -n "$KEEP" ] && printf '%s\n' "$KEEP" > "$STATE_FILE" 2>/dev/null
+echo "index height preserved: ${KEEP:--} -> $STATE_FILE"
+df -h "$(ers_dbdir)" 2>/dev/null | awk 'NR==2{print "volume free: "$4" of "$2}'

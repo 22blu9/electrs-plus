@@ -1,0 +1,22 @@
+#!/bin/bash
+{
+  echo "COMMAND|WHAT IT DOES"
+  echo "ers-stat|status table: process, tip, progress, db size"
+  echo "ers-health|colored health + summary (watch: ers-health watch)"
+  echo "ers-height|index height: live RPC > log > saved state"
+  echo "ers-start|start the stack (waits for bitcoind RPC first)"
+  echo "ers-stop|stop the electrs stack"
+  echo "ers-logs|follow the progress log"
+  echo "ers-ports|listening ports of the stack"
+  echo "ers-addr|wallet addresses: LAN/TLS/onion"
+  echo "ers-clients|connected Electrum wallets + bitcoind peers"
+  echo "ers-peers|bitcoind peer count"
+  echo "ers-version|bitcoind + electrs versions"
+  echo "ers-watch|live ers-stat, 5s refresh"
+  echo "ers-clean|truncate log (keeps height), report free space"
+  echo "ers-bar|configure menu bar (if enabled via PLUGIN_DIR)"
+  echo "ers-color|color picker (macOS) or hex setter"
+  echo "ers-backup|archive tor keys + configs"
+  echo "ers-doc|open NODE.md reference"
+  echo "ers-help|this table"
+} | column -t -s '|'

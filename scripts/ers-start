@@ -1,0 +1,21 @@
+#!/bin/bash
+# ers-start — idempotent: wait for RPC, caffeinate-wrap electrs retry loop
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+LOG="$ELECTRS_LOG"
+echo "$(date) manual ers-start" >> "$LOG"
+pgrep -x electrs >/dev/null && { echo "electrs already running"; exit 0; }
+pgrep -f 'start-electrs.sh' >/dev/null && { echo "autostart loop already active"; exit 0; }
+until curl -sf "$RPC_URL/rest/chaininfo.json" >/dev/null 2>&1; do sleep 5; done
+echo "$(date) bitcoind up — launching" >> "$LOG"
+CAFF=""; command -v caffeinate >/dev/null 2>&1 && CAFF="caffeinate -ims"
+nohup $CAFF bash -c '
+  ulimit -n 8192 2>/dev/null
+  while ! "'"$ELECTRS_BIN"'" >> "'"$LOG"'" 2>&1; do
+    echo "$(date) electrs crashed - retry in 30s" >> "'"$LOG"'"; sleep 30
+  done
+' >/dev/null 2>&1 &
+disown
+sleep 3
+pgrep -x electrs >/dev/null && echo "✓ electrs running (pid $(pgrep -x electrs | head -1))" \
+  || echo "✓ loop armed — watch: ers-logs"

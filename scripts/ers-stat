@@ -1,0 +1,35 @@
+#!/bin/bash
+# ers-stat — one-table status of the electrs node
+. "$(dirname "$0")/ers-lib.sh"
+AUTH=$(ers_auth)
+PID=$(pgrep -x electrs 2>/dev/null | head -1)
+if [ -n "$PID" ]; then
+  E_STATUS="RUNNING (pid $PID, up $(ps -o etime= -p "$PID" 2>/dev/null | tr -d ' '))"
+else
+  E_STATUS="stopped"
+fi
+command -v caffeinate >/dev/null 2>&1 && \
+  CAFF=$(pgrep -x caffeinate >/dev/null && echo active || echo off) || CAFF=n/a
+HEIGHT=$(ers_height)
+DBSIZE=$(du -sh "$(ers_dbpath)" 2>/dev/null | awk '{print $1}')
+TIP=$(ers_rpc '{"jsonrpc":"1.0","id":"x","method":"getblockcount","params":[]}' | ers_jget result)
+PCT="-"; SYNC="unknown"
+if [ -n "$TIP" ]; then
+  BTC="up (tip $TIP)"
+  if ers_valid_int "$HEIGHT"; then
+    PCT=$(awk -v h="$HEIGHT" -v t="$TIP" 'BEGIN{printf "%.1f%%", h*100/t}')
+    [ "$HEIGHT" -ge "$TIP" ] && SYNC="synced" || SYNC="catching up"
+  fi
+else
+  BTC="down"
+fi
+{
+  echo "METRIC|VALUE"
+  echo "electrs|$E_STATUS"
+  echo "caffeinate|$CAFF"
+  echo "bitcoind|$BTC"
+  echo "index height|${HEIGHT:--}"
+  echo "chain tip|${TIP:--}"
+  echo "progress|$PCT ($SYNC)"
+  echo "db size|${DBSIZE:-?} ($(ers_dbpath))"
+} | column -t -s '|'

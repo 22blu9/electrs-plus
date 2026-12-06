@@ -1,0 +1,11 @@
+#!/bin/bash
+# ers-ports — listening ports of the node stack
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+PAT='bitcoin|electrs|tor|socat'
+[ "$(uname)" != Darwin ] && PAT='bitcoind|electrs|tor'
+{
+  echo "COMMAND|PID|USER|LISTENING ON"
+  lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null \
+    | awk -v p="$PAT" 'NR>1 && $1 ~ p {print $1"|"$2"|"$3"|"$9}' | sort -t'|' -k4
+} | column -t -s '|'

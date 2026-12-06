@@ -1,0 +1,8 @@
+#!/bin/bash
+# ers-peers — bitcoind peer count
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+core_rpc '{"jsonrpc":"1.0","id":"x","method":"getconnectioncount","params":[]}' \
+  | "$PY" -c 'import sys,json
+try: print("bitcoind peers:", json.load(sys.stdin)["result"])
+except Exception: print("bitcoind peers: unavailable")'

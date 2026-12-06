@@ -1,0 +1,23 @@
+#!/bin/bash
+# ers-bar — menu bar settings (BARCONF; default ~/.ers/menubar.conf)
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+mkdir -p "$STATE_DIR"
+[ -f "$BARCONF" ] || : > "$BARCONF"
+for k in icon coreicon mode format lag green orange red blue; do
+  grep -q "^$k=" "$BARCONF" 2>/dev/null || echo "$k=" >> "$BARCONF"
+done
+setval(){ sed -i '' "s/^$1=.*/$1=$2/" "$BARCONF" 2>/dev/null || sed -i "s/^$1=.*/$1=$2/" "$BARCONF"; echo "$1: $2"; }
+setcolor(){
+  case "$1" in green|orange|red|blue) ;; *) echo "choose green|orange|red|blue" >&2; exit 1;; esac
+  hex=$2; case "$hex" in \#*) ;; *) hex="#$hex";; esac
+  printf '%s' "$hex" | grep -qE '^#[0-9a-fA-F]{6}$' || { echo "need 6-digit hex" >&2; exit 1; }
+  setval "$1" "$hex"
+}
+case $# in
+  0) grep -v '^$' "$BARCONF" ;;
+  1) case "$1" in ones|grouped|thousands|millions) setval format "$1";; *) echo "usage: ers-bar [format] | ers-bar icon <g> | ers-bar coreicon <g> | ers-bar mode electrs|core | ers-bar color <state> <hex> | ers-bar lag <N>" >&2; exit 1;; esac;;
+  2) case "$1" in icon) setval icon "$2";; coreicon) setval coreicon "$2";; mode) case "$2" in electrs|core) setval mode "$2";; *) echo "mode: electrs|core" >&2; exit 1;; esac;; lag) ers_valid_int "$2" && setval lag "$2" || { echo "lag: whole number" >&2; exit 1;};; color) echo "usage: ers-bar color green|orange|red|blue <hex>" >&2; exit 1;; *) echo "unknown: $1" >&2; exit 1;; esac;;
+  3) [ "$1" = color ] && setcolor "$2" "$3" || { echo "too many args" >&2; exit 1;;} ;;
+  *) echo "too many args" >&2; exit 1;;
+esac

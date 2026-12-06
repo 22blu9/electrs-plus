@@ -1,0 +1,4 @@
+#!/bin/bash
+# ers-height — resolve & persist index height (live > log > state file)
+. "$(dirname "$0")/ers-lib.sh"
+ers_height

@@ -1,0 +1,52 @@
+# ~/.ers/ers.conf — single source of truth for the ers-node-kit.
+# Copy relevant lines into your generated conf, or hand-write from scratch.
+# Every value optional; blank/unset = sensible auto-detect.
+
+# --- electrs ---
+ELECTRS_CONF=""                       # default: ~/.electrs/config.toml
+ELECTRS_BIN="electrs"                 # how to invoke the server
+ELECTRUM_PORT=50005
+TLS_PORT=""                           # e.g. 50006 (socat TLS); blank = unused
+NETWORK="bitcoin"                     # subdir under db_dir
+
+# --- logs ---
+ELECTRS_LOG=""                        # default: ~/.electrs/autostart.log,
+                                      # falls back to ~/.electres/run_electrs.log
+
+# --- Bitcoin Core ---
+BITCOIN_CONF=""                       # default: ~/.bitcoin/bitcoin.conf;
+                                      # macOS falls back to ~/Library/Application Support/Bitcoin/
+BITCOIN_COOKIE=""                     # default: ~/.bitcoin/.cookie
+RPC_URL="http://127.0.0.1:8332"
+RPC_TIMEOUT=3
+
+# --- paths ---
+DB_DIR=""                             # blank = parse db_dir= from ELECTRS_CONF
+BIN_DIR=""                            # blank = /opt/homebrew/bin or /usr/local/bin
+PLUGIN_DIR=""                         # *** menu bar OFF unless you set this ***
+STATE_DIR="$HOME/.ers"
+BARCONF=""                            # blank = $STATE_DIR/menubar.conf
+                                      # (migrating from the author's setup?
+                                      #  set BARCONF="$HOME/.electrs/swiftbar.conf")
+
+# --- tor / extras (all optional) ---
+TOR_LIB=""                            # e.g. /var/lib/tor (Linux) or /opt/homebrew/var/lib/tor
+TORRC=""                              # e.g. /etc/tor/torrc
+TLS_CERT=""                           # socat cert.pem, for ers-backup
+TLS_KEY=""
+AUTOSTART_SCRIPT=""                   # your start wrapper, included in backups
+
+# --- behavior ---
+DISK_WARN_GB=100
+MENU_ICON="⚛"
+CORE_ICON="⚛"
+FORMAT="thousands"                    # ones | grouped | thousands | millions
+LAG_TOL=2
+DEFAULT_MODE="electrs"                # electrs (blue) | core (orange)
+GREEN="#34c759"
+ORANGE="#ff9f0a"
+RED="#ff453a"
+BLUE="#0a84ff"
+
+# --- macOS app bundle ---
+APP_NAME="Electrs Node"

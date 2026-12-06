@@ -1,0 +1,6 @@
+#!/bin/bash
+# ers-watch — live ers-stat (5s refresh)
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+SELF="$BIN_DIR/ers-stat"
+while true; do clear; "$SELF"; sleep 5; done

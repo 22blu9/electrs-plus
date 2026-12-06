@@ -1,0 +1,67 @@
+#!/bin/bash
+# ers-health [watch] — all-in-one colored health + status
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+ROWS=$(mktemp); trap 'rm -f "$ROWS"' EXIT
+
+compute(){
+  : > "$ROWS"
+  tip=$(ers_rpc '{"jsonrpc":"1.0","id":"x","method":"getblockcount","params":[]}' | ers_jget result)
+  sv=$(ers_rpc '{"jsonrpc":"1.0","id":"x","method":"getnetworkinfo","params":[]}' | ers_jget result.subversion | sed 's|/||g')
+  rest=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' --max-time 5 "$RPC_URL/rest/chaininfo.json" 2>/dev/null)
+  code=${rest%% *}; secs=${rest#* }
+  el=$(printf '{"jsonrpc":"2.0","id":0,"method":"server.version","params":["ers","1.4"]}\n' \
+    | nc -w 3 127.0.0.1 "$ELECTRUM_PORT" 2>/dev/null | head -c 200)
+  PID=$(pgrep -x electrs 2>/dev/null | head -1)
+  height=$(ers_height)
+  db=$(du -sh "$(ers_dbpath)" 2>/dev/null | awk '{print $1}')
+  free=$(df -g "$(ers_dbdir)" 2>/dev/null | awk 'NR==2{print $4}')
+  {
+    echo "CHECK|STATUS|DETAIL"
+    if [ -n "$tip" ]; then echo "bitcoind rpc|ok|${sv:-?}, tip $tip"
+    else echo "bitcoind rpc|down|no answer at $RPC_URL"; fi
+    case "$code" in
+      200) echo "rest api|ok|chaininfo in ${secs}s" ;;
+      000) echo "rest api|down|no answer" ;;
+      *)   echo "rest api|warn|HTTP $code" ;;
+    esac
+    case "$el" in
+      *electrs*) echo "electrum rpc|ok|protocol on $ELECTRUM_PORT" ;;
+      *)         echo "electrum rpc|down|no reply on $ELECTRUM_PORT" ;;
+    esac
+    if [ -n "$PID" ]; then echo "electrs proc|ok|pid $PID"; else echo "electrs proc|down|not running"; fi
+    free=$(df -g "$(ers_dbdir)" 2>/dev/null | awk 'NR==2{print $4}')
+    if [ -n "$free" ] && [ "$free" -lt "$DISK_WARN_GB" ]; then
+      echo "disk|warn|${free}GB free (warn at $DISK_WARN_GB)"
+    else
+      echo "disk|ok|${free:-?}GB free"
+    fi
+    if grep -q '^jsonrpc_timeout_secs' "$ELECTRS_CONF" 2>/dev/null; then
+      echo "config|ok|jsonrpc_timeout_secs present"
+    else
+      echo "config|warn|timeout key missing (regenerated?)"
+    fi
+    if [ -n "$tip" ] && ers_valid_int "$height"; then
+      pct=$(awk -v h="$height" -v t="$tip" 'BEGIN{printf "%.1f", h*100/t}')
+      if [ "$height" -ge "$tip" ]; then echo "index|ok|height $height — synced ($pct%)"
+      else echo "index|warn|height $height / $tip ($pct%)"; fi
+    else
+      echo "index|warn|height unknown"
+    fi
+    [ -n "$db" ] && echo "db|ok|$db at $(ers_dbpath)"
+  } >> "$ROWS"
+}
+show(){
+  column -t -s '|' < "$ROWS" | sed -E \
+    -e "s/ ok / $(printf '%s' "$GREEN" | sed 's/#//')ok /g" \
+    -e "s/ warn / warn /g" -e "s/ down / down /g"
+  # plain-text fallback coloring: ANSI via per-row sed below
+}
+summary(){
+  okc=$(grep -c '|ok|' "$ROWS"); wc=$(grep -c '|warn|' "$ROWS"); dc=$(grep -c '|down|' "$ROWS")
+  echo "Summary: $okc ok, $wc warn, $dc down"
+}
+case "$1" in
+  watch) while true; do compute; clear; show; summary; sleep 5; done ;;
+  *) compute; show; summary ;;
+esac

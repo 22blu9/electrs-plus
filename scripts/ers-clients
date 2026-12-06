@@ -1,0 +1,24 @@
+#!/bin/bash
+# ers-clients — Electrum clients on the wire + bitcoind peer table
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+echo "== Electrum clients =="
+{
+  echo "PORT|REMOTE|PROCESS"
+  lsof -nP -iTCP:$ELECTRUM_PORT -sTCP:ESTABLISHED 2>/dev/null \
+    | awk 'NR>1 && $1=="electrs" {print "'"$ELECTRUM_PORT"'|"$9"|"$1}'
+  [ -n "$TLS_PORT" ] && lsof -nP -iTCP:$TLS_PORT -sTCP:ESTABLISHED 2>/dev/null \
+    | awk 'NR>1 && $1=="socat" {print "'"$TLS_PORT"'|"$9"|"$1}'
+} | column -t -s '|'
+echo
+echo "== bitcoind peers =="
+core_rpc '{"jsonrpc":"1.0","id":"x","method":"getpeerinfo","params":[]}' | "$PY" -c '
+import sys, json
+try: peers = json.load(sys.stdin)["result"]
+except Exception: peers = []
+print("DIR|NET|ADDRESS|VERSION|PING")
+for p in peers:
+    sub = (p.get("subver") or "?").strip("/")
+    ping = p.get("pingtime"); ping = "-" if ping is None else "%.3fs" % ping
+    print("%s|%s|%s|%s|%s" % ("in" if p.get("inbound") else "out", p["network"], p["addr"], sub, ping))
+' | column -t -s '|'

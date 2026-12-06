@@ -1,0 +1,22 @@
+#!/bin/bash
+# ers-addr — wallet-reachable addresses
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+{
+  echo "TYPE|ADDRESS"
+  if [ "$(uname)" = Darwin ]; then
+    for i in en0 en1 en2 en5 en6; do
+      ip=$(ipconfig getifaddr "$i" 2>/dev/null) && [ -n "$ip" ] && echo "LAN ($i)|$ip:$ELECTRUM_PORT:t"
+    done
+  else
+    ip=$(hostname -I 2>/dev/null | awk '{print $1}') && [ -n "$ip" ] && echo "LAN|$ip:$ELECTRUM_PORT:t"
+  fi
+  [ -n "$TLS_PORT" ] && echo "Local TLS|127.0.0.1:$TLS_PORT:s"
+  if [ -n "$TOR_LIB" ]; then
+    hp=$(awk '/^HiddenServicePort/{print $2; exit}' "${TORRC:-/nonexistent}" 2>/dev/null); hp=${hp:-$ELECTRUM_PORT}
+    for h in "$TOR_LIB"/*-service/hostname; do
+      [ -f "$h" ] || continue; svc=$(basename "$(dirname "$h")")
+      echo "Onion ($svc)|$(cat "$h"):$hp:t"
+    done
+  fi
+} | column -t -s '|'

@@ -1,0 +1,21 @@
+#!/bin/bash
+# ers-backup [dest] — archive the IRREPLACEABLE bits (keys/configs, not chain)
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+DEST="${1:-$HOME/node-backups}"; STAMP=$(date +%Y%m%d-%H%M%S)
+mkdir -p "$DEST"
+ITEMS=("$ELECTRS_CONF" "$BARCONF")
+[ -n "$TLS_CERT" ] && ITEMS+=("$TLS_CERT")
+[ -n "$TLS_KEY" ] && ITEMS+=("$TLS_KEY")
+[ -n "$TORRC" ] && ITEMS+=("$TORRC")
+[ -n "$AUTOSTART_SCRIPT" ] && ITEMS+=("$AUTOSTART_SCRIPT")
+[ -n "$TOR_LIB" ] && for d in "$TOR_LIB"/*-service; do [ -d "$d" ] && ITEMS+=("$d"); done
+present=(); for i in "${ITEMS[@]}"; do [ -e "$i" ] && present+=("$i"); done
+[ ${#present[@]} -eq 0 ] && { echo "nothing to back up — check ers.conf paths" >&2; exit 1; }
+ARCH="$DEST/node-backup-$STAMP.tgz"
+tar -czf "$ARCH" "${present[@]}" 2>/tmp/ersb.err; rc=$?
+grep -v "Removing leading" /tmp/ersb.err 2>/dev/null; rm -f /tmp/ersb.err
+[ $rc -ne 0 ] && { echo "tar failed" >&2; exit 1; }
+echo "archived ${#present[@]} item(s) -> $ARCH"
+ls -lh "$ARCH" | awk '{print "size:", $5}'
+echo "Reminder: contains tor private keys — keep one copy off-machine."

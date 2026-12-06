@@ -1,0 +1,31 @@
+#!/bin/bash
+# ers-color [green|orange|red|blue] — picker (macOS) or hex arg
+. "$(dirname "$0")/ers-lib.sh" 2>/dev/null || {
+  SD="$(dirname "$(readlink "$0" 2>/dev/null || echo "$0")")"; . "$SD/ers-lib.sh"; }
+STATE="$1"
+case "$STATE" in ""|green|orange|red|blue) ;; *) echo "usage: ers-color [green|orange|red|blue]" >&2; exit 1;; esac
+# convenience: ers-color green #34c759 sets directly
+if [ -n "$2" ]; then exec "$BIN_DIR/ers-bar" color "$STATE" "$2"; fi
+hex=$(awk -F= -v k="${STATE:-~}=" 'substr($0,1,length(k))==k{print $2; exit}' "$BARCONF" 2>/dev/null)
+case "$hex" in ""|\#*) ;; *) hex="#$hex";; esac
+[ -z "$hex" ] && hex="#34c759"
+h=${hex#\#}; r=$(printf '%d' 0x${h:0:2}); g=$(printf '%d' 0x${h:2:2}); b=$(printf '%d' 0x${h:4:2})
+if [ "$(uname)" = Darwin ] && command -v osascript >/dev/null 2>&1; then
+  picked=$(osascript <<OSA
+set c to choose color default color {$((r*257)), $((g*257)), $((b*257))}
+set rr to ((item 1 of c) div 256) as text
+set gg to ((item 2 of c) div 256) as text
+set bb to ((item 3 of c) div 256) as text
+return rr & " " & gg & " " & bb
+OSA
+)
+  [ $? -ne 0 ] && { echo "$picked" | grep -q "User canceled" && exit 0; echo "picker error: $picked" >&2; exit 1; }
+  [ -z "$picked" ] && exit 0
+  set -- $picked
+  hex=$(printf '#%02x%02x%02x' "$1" "$2" "$3")
+else
+  printf 'picked color (enter hex, e.g. 34c759): '; read -r hx
+  case "$hx" in \#*) hex="$hx";; *) hex="#$hx";; esac
+fi
+if [ -n "$STATE" ]; then "$BIN_DIR/ers-bar" color "$STATE" "$hex"
+else echo "picked $hex — assign: ers-bar color green $hex"; fi
